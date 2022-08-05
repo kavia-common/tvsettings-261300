@@ -54,8 +54,6 @@ namespace Plugin {
         DECLARE_JSON_RPC_METHOD(setSaturation)
         DECLARE_JSON_RPC_METHOD(setHue)
         DECLARE_JSON_RPC_METHOD(getHue)
-        DECLARE_JSON_RPC_METHOD(getAspectRatio)
-        DECLARE_JSON_RPC_METHOD(setAspectRatio)
         DECLARE_JSON_RPC_METHOD(getColorTemperature)
         DECLARE_JSON_RPC_METHOD(setColorTemperature)
         DECLARE_JSON_RPC_METHOD(setWakeupConfiguration)

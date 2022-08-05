@@ -135,13 +135,6 @@ get_colortemperature2()
 	echo ""
 }
 
-get_aspectratio()
-{
-	ret=$(curl 'http://127.0.0.1:9998/jsonrpc' --silent -H "$token" -d '{"jsonrpc": "2.0","id": 4,"method": "org.rdk.tv.ControlSettings.1.getAspectRatio"}')
-	echo ${ret}
-	echo ""
-}
-
 get_aspectratio2()
 {
 	ret=$(curl 'http://127.0.0.1:9998/jsonrpc' --silent -H "$token" -d '{"jsonrpc": "2.0","id": 4,"method": "org.rdk.tv.ControlSettings.2.getAspectRatio"}')
@@ -646,14 +639,12 @@ tvmgr_help()
 	echo "6.getSharpness"
 	echo "7.getHue"
 	echo "8.getColorTemperature"
-	echo "9.getAspectRatio"
 	echo "10.setBacklight"
 	echo "11.setContrast"
 	echo "12.setSaturation"
 	echo "13.setSharpness"
 	echo "14.setHue"
 	echo "15.setColorTemperature"
-	echo "16.setAspectRatio"
 	echo "17.getVideoResolution"
 	echo "18.getVideoFrameRate"
 	echo "19.getWBInfo"
@@ -769,8 +760,6 @@ tvmgr_case()
 			get_hue ;;
 		8)
 			get_colortemperature ;;
-		9)
-			get_aspectratio ;;
 		10)
 			read -p "Backlight(0-100): " backlight
 			set_backlight $backlight ;;
@@ -789,9 +778,6 @@ tvmgr_case()
 		15)
 			read -p "colorTemp(Standard, Cold, Warm, User): " colorTemp
 			set_colortemperature $colorTemp ;;
-		16)
-			read -p "Aspect ratio(0-4): " aspectratio
-			set_aspectratio $aspectratio ;;
 		17)
 			get_videoresolution ;;
 		18)
@@ -991,8 +977,6 @@ help()
 	echo "colortemp - 							get the Color Temperature value"
 	echo "colortemp <Standard/Cold/Warm/User> -				set the Color Temperature"
 	echo "colortemp reset - 						reset the Color Temperature value"
-	echo "aspectratio -							get the Aspect Ratio"
-	echo "aspectratio <0-4> -						set the Aspect Ratio"
 	echo "aspectratio reset -						reset the Aspect Ratio"
 	echo "videores -							get the Video Resolution"
 	echo "videoframerate -						get the Video FrameRate"
@@ -1203,18 +1187,6 @@ main()
 	elif [[ $1 == "colortemp2" ]]; then
 		if [ $# -eq 1 ]; then
 			get_colortemperature2
-		else
-			echo "Invalid arguments"
-		fi
-	elif [[ $1 == "aspectratio" ]]; then
-		if [ $# -eq 1 ]; then
-			get_aspectratio
-		elif [ $# -eq 2 ]; then
-			if [[ $2 == "reset" ]]; then
-				reset_aspectratio
-			else
-				set_aspectratio $2
-			fi
 		else
 			echo "Invalid arguments"
 		fi

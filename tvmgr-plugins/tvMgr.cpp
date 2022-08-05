@@ -327,7 +327,6 @@ namespace Plugin {
         registerMethod("getSharpness", &TVMgr::getSharpness, this, {1});
         registerMethod("getHue", &TVMgr::getHue, this, {1});
         registerMethod("getColorTemperature", &TVMgr::getColorTemperature, this, {1});
-        registerMethod("getAspectRatio", &TVMgr::getAspectRatio, this, {1});
         registerMethod("setBacklight", &TVMgr::setBacklight, this);
         registerMethod("setBrightness",&TVMgr::setBrightness, this);
         registerMethod("setContrast", &TVMgr::setContrast, this);
@@ -335,7 +334,6 @@ namespace Plugin {
         registerMethod("setSharpness", &TVMgr::setSharpness, this);
         registerMethod("setHue", &TVMgr::setHue, this);
         registerMethod("setColorTemperature", &TVMgr::setColorTemperature, this);
-        registerMethod("setAspectRatio", &TVMgr::setAspectRatio, this, {1});
         registerMethod("setWakeupConfiguration", &TVMgr::setWakeupConfiguration, this);
         registerMethod("getWBInfo", &TVMgr::getWBInfo, this);
         registerMethod("setWBCtrl", &TVMgr::setWBCtrl, this);
@@ -1498,24 +1496,6 @@ namespace Plugin {
         return ret;
     }
 
-    uint32_t TVMgr::getAspectRatio(const JsonObject& parameters, JsonObject& response)
-    {
-        LOGINFO("Entry\n");
-        PLUGIN_Lock(tvLock);
-
-        tvDisplayMode_t mode;
-        tvError_t ret = getUserSelectedAspectRatio (&mode);
-
-        if(ret != tvERROR_NONE) {
-            returnResponse(false, getErrorString(ret).c_str());
-        }
-        else {
-            response["aspectRatio"] = std::to_string(mode);
-            LOGINFO("Exit : Aspect Ratio Value: %d\n", mode);
-            returnResponse(true, "success");
-        }
-    }
-
     uint32_t TVMgr::getAspectRatio2(const JsonObject& parameters, JsonObject& response)
     {
 
@@ -1573,69 +1553,6 @@ namespace Plugin {
                     break;
             }
             response["AspectRatio"] = dispModeObj;
-            returnResponse(true, "success");
-        }
-    }
-
-    uint32_t TVMgr::setAspectRatio(const JsonObject& parameters, JsonObject& response)
-    {
-        LOGINFO("Entry\n");
-        PLUGIN_Lock(tvLock);
-        std::string value;
-        tvDisplayMode_t mode = tvDisplayMode_16x9;
-        std::string sMode = "16:9";
-
-        value = parameters.HasLabel("aspectRatio") ? parameters["aspectRatio"].String() : "";
-        returnIfParamNotFound(value);
-        mode = (tvDisplayMode_t)std::stoi(value);
-
-        switch(mode) {
-
-            case tvDisplayMode_16x9:
-                sMode = "16:9";
-                break;
-
-            case tvDisplayMode_4x3:
-                sMode = "4:3";
-                break;
-
-            case tvDisplayMode_FULL:
-                sMode = "Full";
-                break;
-
-            case tvDisplayMode_NORMAL:
-                sMode = "Normal";
-                break;
-
-            default:
-                break;
-        }
-
-        m_videoZoomMode = mode;
-	LOGERR("tvmgrplugin: %s mode selected is: %d", __FUNCTION__,m_videoZoomMode);
-        tvError_t ret = SetAspectRatio(mode);
-
-        if(ret != tvERROR_NONE) {
-            returnResponse(false, getErrorString(ret).c_str());
-        }
-        else {
-            //Save DisplayMode to localstore and ssm_data
-            int params[3]={0};
-            params[0]=mode;
-            int retval=UpdatePQParamsToCache("set","aspectratio","AspectRatio",PQ_PARAM_ASPECT_RATIO,params);
-
-            if(retval != 0) {
-                LOGWARN("Failed to Save DisplayMode to ssm_data\n");
-            }
-
-            tr181ErrorCode_t err = setLocalParam(rfc_caller_id, TVSETTINGS_ASPECTRATIO_RFC_PARAM, sMode.c_str());
-            if ( err != tr181Success ) {
-                LOGWARN("setLocalParam for %s Failed : %s\n", TVSETTINGS_ASPECTRATIO_RFC_PARAM, getTR181ErrorString(err));
-            }
-            else {
-                LOGINFO("setLocalParam for %s Successful, Value: %s\n", TVSETTINGS_ASPECTRATIO_RFC_PARAM, sMode.c_str());
-            }
-            LOGINFO("Exit : SetAspectRatio() value : %s\n",sMode.c_str());
             returnResponse(true, "success");
         }
     }
