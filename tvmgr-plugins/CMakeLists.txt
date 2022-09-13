@@ -39,6 +39,7 @@ include_directories(${STAGING_INCDIR}/../lib/glib-2.0/include)
 include_directories(${STAGING_INCDIR}/rdk/iarmbus)
 include_directories(${STAGING_INCDIR}/rdk/iarmmgrs-hal)
 include_directories(${STAGING_INCDIR}/rdk/tv-hal)
+include_directories(${STAGING_INCDIR}/wdmp-c)
 
 add_library(${MODULE_NAME} SHARED
     tvMgr.cpp 

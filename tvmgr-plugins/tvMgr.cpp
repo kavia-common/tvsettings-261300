@@ -40,7 +40,6 @@
 #include <sys/stat.h>
 #include <vector>
 
-
 #define PLUGIN_Lock(lock) pthread_mutex_lock(&lock)
 #define PLUGIN_Unlock(lock) pthread_mutex_unlock(&lock)
 #define SAVE_FOR_ALL_SOURCES    (-1)
@@ -685,6 +684,7 @@ namespace Plugin {
 
         //LocateDefaultPQSettingsFile
         LocatePQSettingsFile();
+
         appUsesGlobalBackLightFactor = isBacklightUsingGlobalBacklightFactor();
 
         SyncPQParamsToDriverCache();
@@ -2362,7 +2362,6 @@ namespace Plugin {
             returnResponse(false, getErrorString(ret));
         }
         else {
-            //Save Dimming Mode to localstore and ssm_data
             char format[64]={0};
             int params[3]={0};
             params[0]=GetDimmingModeIndex(value_mode.c_str());
@@ -2392,7 +2391,24 @@ namespace Plugin {
             }
             else
                 LOGINFO("setLocalParam for %s Successful(Old Format), Value: %s for pqmode:%d\n", format,value_mode.c_str(),GetCurrentPQIndex());
+
+	    // setLocalDimmingLevel
+            if ( appUsesGlobalBackLightFactor )
+            {
+                LOGINFO("Entry : SetLocalDimminglevel to %d \n",params[0]);
+                ret = UpdateEDIDAndSetDimmingLevel(params[0]);
+
+                if(ret == tvERROR_NONE) {
+                    int retval=UpdatePQParamsToCache("set","localdimminglevel","LocalDimmingLevel",PQ_PARAM_LOCALDIMMING_LEVEL,params);
+                    if(retval != 0 ) {
+                        LOGWARN("Failed to Save ldimlevel to ssm_data\n");
+                        ret = tvERROR_GENERAL;
+                    }
+                LOGINFO("Exit : SetLocalDimminglevel to %d\n",params[0]);
+                }
+            }
         }
+
         if(ret != tvERROR_NONE)
         {
             returnResponse(false, getErrorString(ret));
@@ -3012,6 +3028,7 @@ namespace Plugin {
         //set and save
         if( ret == tvERROR_NONE)
         {
+            int params[3]={0};
             memset(&format, 0, sizeof(format));
             memset(&param, 0, sizeof(param));
             snprintf(format,sizeof(format),"%s%d.%s",TVSETTINGS_GENERIC_STRING_RFC_PARAM,GetCurrentPQIndex(),"DimmingMode");
@@ -3021,12 +3038,28 @@ namespace Plugin {
             }
 
             if(ret == tvERROR_NONE) {
-                int params[3]={0};
                 params[0]=GetDimmingModeIndex(param.value);
                 int retval=UpdatePQParamsToCache("reset","ldim","DimmingMode",PQ_PARAM_LDIM,params);
                 if(retval != 0 ) {
                     LOGWARN("Failed to Save ldim to ssm_data\n");
                     ret = tvERROR_GENERAL;
+                }
+
+		//Update DimmingLevel too
+                if( appUsesGlobalBackLightFactor )
+                {
+                    LOGINFO("Entry : resetDimmingLevel to %d\n",params[0]);
+
+                    ret=UpdateEDIDAndSetDimmingLevel(params[0]);
+
+                    if(ret == tvERROR_NONE) {
+                        int retval=UpdatePQParamsToCache("reset","localdimminglevel","LocalDimmingLevel",PQ_PARAM_LOCALDIMMING_LEVEL,params);
+                        if(retval != 0 ) {
+                            LOGWARN("Failed to Save ldimlevel to ssm_data\n");
+                            ret = tvERROR_GENERAL;
+                        }
+                    }
+                    LOGINFO("Exit : resetDimmingLevel\n");
                 }
             }
         }
@@ -3662,6 +3695,21 @@ namespace Plugin {
                                     //SaveDolbymode api is support for HLG and HDR10 also, difference is only 4th parameter
                                     ret |= SaveDolbyMode(source, mode,format,params[0]);
                                     break;
+                                case PQ_PARAM_LOCALDIMMING_LEVEL:
+                                    int dimmingLevel=0,edidLevel=0;
+                                    if(sync)
+                                    {
+                                        int value=0;
+                                        if(!GetLDIMParamsToSync(value,mode))
+                                            LOGINFO("Found param from tr181 ldim pqmode : %d format:%d value:%d \n",mode,format,value);
+                                        else
+                                            LOGINFO("value not found in tr181 ldim pqmode : %d format:%d value:%d \n",mode,format,value);
+
+                                        params[0]=value;
+                                    }
+                                    GetLDIMAndEDIDLevel(params[0],format,&dimmingLevel,&edidLevel);
+                                    ret |= SaveLocalDimmingLevel(source, mode,format,dimmingLevel);
+                                    break;
                             }
                         }
                     }
@@ -4229,6 +4277,11 @@ namespace Plugin {
             SyncCMSParamsToDriverCache();
 
             SyncWBparams();
+
+	    if( !UpdatePQParamsToCache("sync","localdimminglevel","LocalDimmingLevel",PQ_PARAM_LOCALDIMMING_LEVEL,params))
+                LOGINFO("localdimminglevel Successfully Synced to Drive Cache\n");
+            else
+                LOGWARN("localdimminglevel Sync to cache Failed !!!\n");
         }
         return tvERROR_NONE;
     }

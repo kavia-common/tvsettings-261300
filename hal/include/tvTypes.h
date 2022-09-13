@@ -273,7 +273,8 @@ typedef enum tvPQParameterIndex {
     PQ_PARAM_COLOR_TEMPERATURE	,
     PQ_PARAM_LDIM,
     PQ_PARAM_HDR10_MODE,
-    PQ_PARAM_HLG_MODE
+    PQ_PARAM_HLG_MODE,
+    PQ_PARAM_LOCALDIMMING_LEVEL
 }tvPQParameterIndex_t;
 
 typedef enum {

@@ -270,6 +270,12 @@ tvError_t ReadAllModeConfigfile(const char *file, char *cpybuffer, const char *s
 void splitstringsfrombuffer(char *buffer, char *availableModes, unsigned short *totalcount);
 void splitstringsandvaluefrombuffer(char *buffer, pic_modes_t *availableModes[], unsigned short *totalcount);
 tvError_t SetGammaMode(int mode);
+tvError_t SetLocalDimmingLevel(int localDimmingLevel);
+tvError_t GetLocalDimmingLevel(int *localDimmingLevel);
+tvError_t SaveLocalDimmingLevel(int sourceInput, int pq_mode,int hdr_type,int value);
+void SwitchEDID(int pqmode);
+tvError_t UpdateEDIDAndSetDimmingLevel(int dimmingLevel);
+void GetLDIMAndEDIDLevel(int dimmingMode,int format,int *dimmingLevel, int *edidLevel);
 
 #ifdef __cplusplus
 }
