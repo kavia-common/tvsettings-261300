@@ -257,6 +257,7 @@ typedef enum tvSaveFormatsConfig {
 typedef enum tvSavePicModesConfig {
     PIC_MODE_SAVE_FOR_ALL=0,
     PIC_MODE_FORMAT_SAVE_FOR_CURRENT,
+    PIC_MODE_FORMAT_SAVE_FOR_ALL_EXCEPT_GAME,
     PIC_MODE_FORMAT_SAVE_MAX
 }tvSavePicModesConfig_t;
 
@@ -284,6 +285,9 @@ typedef enum {
     tvHDR10Mode_Bright,
     tvHLGMode_Dark=6,
     tvHLGMode_Bright,
+    tvDolbyMode_Game=9,
+    tvHDR10Mode_Game,
+    tvHLGMode_Game,
     tvMode_Max = 28
 }tvDolbyMode_t;
 

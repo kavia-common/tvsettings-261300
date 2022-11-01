@@ -170,7 +170,7 @@ namespace Plugin {
         int ReadConifgEntryValues(const char* action, const char *param,unsigned int &forSource,unsigned int  &forFormat,unsigned int &forPicMode );
 	int GetDimmingModeIndex(const char* mode);
         int GetPQParamsToSync (const char *forParam,int pqmode,int format, int& value,bool cms=false,int tunnel_type=0);
-	int GetDolbyParamToSync(int& value);
+	int GetDolbyParamToSync(int& value,int mode);
 	int SyncCMSParams(const char *configParam, const char *pqParam,tvCMS_tunel_t tunnel_type);
 	int GetLDIMParamsToSync(int &value,int mode);
 	int InitializeAndSyncLDIM(void);
@@ -187,8 +187,8 @@ namespace Plugin {
     tvError_t GetCustomWBValuesFromLocalCache(tvDataColor_t &WBValues);
     tvError_t GetLastSetBacklightForGBF(int &backlight);
     tvError_t SaveSDRHDRBacklightAtInitToDrv(int backlightSDR,int backlightHDR);
-    int GetHDR10ParamToSync(int& value);
-    int GetHLGParamToSync(int& value);
+    int GetHDR10ParamToSync(int& value,int mode);
+    int GetHLGParamToSync(int& value,int mode);
     bool isIARMConnected();
     bool IARMinit();
     static void dsHdmiVideoModeEventHandler(const char *owner, IARM_EventId_t eventId, void *data, size_t len);

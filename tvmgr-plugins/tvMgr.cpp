@@ -3462,6 +3462,18 @@ namespace Plugin {
                                                                picturemodes.push_back(GetTVPictureModeIndex(picMode));
                                                            break;
                                                        }
+                case PIC_MODE_FORMAT_SAVE_FOR_ALL_EXCEPT_GAME:
+                {
+                    int lCount = 0;
+                    for(;lCount<numberModesSupported;lCount++)
+                    {
+                        if( pic_mode_index[lCount] == GetGamePQModeIndex() ) //Game Mode Index
+                            continue;
+                        picturemodes.push_back(pic_mode_index[lCount]);
+                    }
+                    break;
+                }
+
                 default: {
                              LOGERR("%s: error Unsupported picmode config %d \n",__FUNCTION__,picmodeConfig);
                              ret=-1;
@@ -3623,7 +3635,7 @@ namespace Plugin {
                                     if(sync)
                                     {
                                         int value=0;
-                                        if( !GetDolbyParamToSync(value) )
+                                        if( !GetDolbyParamToSync(value,mode) )
                                             LOGINFO("Found param from tr181 dvmode pqmode : %d format:%d value:%d\n",mode,format,value);
                                         else
                                             LOGINFO("value not found in tr181 dvmode pqmode : %d format:%d value:%d\n",mode,format,value);
@@ -3671,7 +3683,7 @@ namespace Plugin {
                                 case PQ_PARAM_HDR10_MODE:
                                     if(sync){
                                         int value=0;
-                                        if( !GetHDR10ParamToSync(value) )
+                                        if( !GetHDR10ParamToSync(value,mode) )
                                             LOGINFO("Found param from tr181 hdr10mode pqmode : %d format:%d value:%d\n",mode,format,value);
                                         else
                                             LOGINFO("value not found in tr181 hdr10mode pqmode : %d format:%d value:%d\n",mode,format,value);
@@ -3685,7 +3697,7 @@ namespace Plugin {
                                 case PQ_PARAM_HLG_MODE:
                                     if(sync){
                                         int value=0;
-                                        if( !GetHLGParamToSync(value) )
+                                        if( !GetHLGParamToSync(value,mode) )
                                             LOGINFO("Found param from tr181 hlgmode pqmode : %d format:%d value:%d\n",mode,format,value);
                                         else
                                             LOGINFO("value not found in tr181 hlgmode pqmode : %d format:%d value:%d\n",mode,format,value);
@@ -3973,10 +3985,16 @@ namespace Plugin {
         return ret;
     }
 
-    int TVMgr::GetDolbyParamToSync(int& value)
+    int TVMgr::GetDolbyParamToSync(int& value,int mode)
     {
         int ret=0;
         TR181_ParamData_t param;
+
+	if( mode == GetGamePQModeIndex() )
+        {
+            value = tvDolbyMode_Game;
+            return ret;
+        }
 
         memset(&param, 0, sizeof(param));
         tr181ErrorCode_t err = getLocalParam(rfc_caller_id, TVSETTINGS_DOLBYVISIONMODE_RFC_PARAM, &param);
@@ -4707,10 +4725,16 @@ namespace Plugin {
         }
     }
 
-    int TVMgr::GetHDR10ParamToSync(int& value)
+    int TVMgr::GetHDR10ParamToSync(int& value,int mode)
     {
         int ret=0;
         TR181_ParamData_t param;
+
+        if( mode == GetGamePQModeIndex() )
+        {
+            value = tvHDR10Mode_Game;
+            return ret;
+        }
 
         memset(&param, 0, sizeof(param));
         tr181ErrorCode_t err = getLocalParam(rfc_caller_id, TVSETTINGS_HDR10MODE_RFC_PARAM, &param);
@@ -4726,10 +4750,16 @@ namespace Plugin {
         return ret;
     }
 
-    int TVMgr::GetHLGParamToSync(int& value)
+    int TVMgr::GetHLGParamToSync(int& value,int mode)
     {
         int ret=0;
         TR181_ParamData_t param;
+
+        if( mode == GetGamePQModeIndex() )
+        {
+            value = tvHLGMode_Game;
+            return ret;
+        }
 
         memset(&param, 0, sizeof(param));
         tr181ErrorCode_t err = getLocalParam(rfc_caller_id, TVSETTINGS_HLGMODE_RFC_PARAM, &param);
