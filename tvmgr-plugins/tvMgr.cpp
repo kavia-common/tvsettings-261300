@@ -809,6 +809,8 @@ namespace Plugin {
         LOGINFO("Entry\n");
         PLUGIN_Lock(tvLock);
         std::string value;
+        char prevmode[PIC_MODE_NAME_MAX]={0};
+        GetTVPictureMode(prevmode);
 
         value = parameters.HasLabel("pictureMode") ? parameters["pictureMode"].String() : "";
         returnIfParamNotFound(value);
@@ -826,6 +828,13 @@ namespace Plugin {
             else {
                 LOGINFO("setLocalParam for %s Successful, Value: %s\n", TVSETTINGS_PICTUREMODE_STRING_RFC_PARAM, value.c_str());
             }
+
+            //Filmmaker mode telemetry
+            if(!strncmp(value.c_str(),"filmmaker",strlen(value.c_str())) && strncmp(prevmode,"filmmaker",strlen(prevmode)))
+                LOGINFO("%s mode has been enabled",value.c_str());
+            else if(!strncmp(prevmode,"filmmaker",strlen(prevmode)) && strncmp(value.c_str(),"filmmaker",strlen(value.c_str())))
+                LOGINFO("%s mode has been disabled",prevmode);
+
             LOGINFO("Exit : Value : %s \n",value.c_str());
             returnResponse(true, "success");
         }
