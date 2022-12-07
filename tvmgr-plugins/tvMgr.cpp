@@ -3399,7 +3399,7 @@ namespace Plugin {
         {
             blInfo.defaultBLSDR = defaultSDR;
             blInfo.defaultBLHDR = defaultHDR;
-            SetBacklightInfo(blInfo);
+            SetBacklightInfo(&blInfo);
         }
         return 0;
     }

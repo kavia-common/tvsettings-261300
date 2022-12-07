@@ -261,7 +261,7 @@ tvDataColor_t GetUSerWBValueOnInit(void);
 bool areEqual(tvDataColor_t wbvalueThis,tvDataColor_t wbvalueThat);
 tvError_t SetColorTemperatureUser(int rgbType, int value);
 tvError_t SaveColorTemperatureUser(int rgbType, int value);
-tvError_t SetBacklightInfo(tvBacklightInfo_t backlightDefaults);
+tvError_t SetBacklightInfo(tvBacklightInfo_t *backlightDefaults);
 int GetDriverEquivalentBLForCurrentFmt(int backlight);
 int GetHLGModeIndex(const char * hlgMode);
 int GetHDR10ModeIndex(const char * hdr10Mode);
