@@ -401,6 +401,10 @@ namespace Plugin {
         registerMethod("resetHLGMode", &TVMgr::resetHLGMode, this, {2});
         registerMethod("getSupportedHLGModes", &TVMgr::getSupportedHLGModes, this, {2});
         registerMethod("getSupportedHDR10Modes", &TVMgr::getSupportedHDR10Modes, this, {2});
+
+	registerMethod("getLowLatencyState", &TVMgr::getLowLatencyState, this, {2});
+	registerMethod("setLowLatencyState", &TVMgr::setLowLatencyState, this, {2});
+	registerMethod("resetLowLatencyState", &TVMgr::resetLowLatencyState, this, {2});
     }
 
     TVMgr::~TVMgr()
@@ -3461,17 +3465,6 @@ namespace Plugin {
                                                                picturemodes.push_back(GetTVPictureModeIndex(picMode));
                                                            break;
                                                        }
-                case PIC_MODE_FORMAT_SAVE_FOR_ALL_EXCEPT_GAME:
-                {
-                    int lCount = 0;
-                    for(;lCount<numberModesSupported;lCount++)
-                    {
-                        if( pic_mode_index[lCount] == GetGamePQModeIndex() ) //Game Mode Index
-                            continue;
-                        picturemodes.push_back(pic_mode_index[lCount]);
-                    }
-                    break;
-                }
 
                 default: {
                              LOGERR("%s: error Unsupported picmode config %d \n",__FUNCTION__,picmodeConfig);
@@ -3582,6 +3575,7 @@ namespace Plugin {
                                 case PQ_PARAM_SHARPNESS:
                                 case PQ_PARAM_HUE:
                                 case PQ_PARAM_COLOR_TEMPERATURE:
+                                case PQ_PARAM_LOWLATENCY_STATE:
 
                                     if(reset)
                                         ret |= UpdatePQParamToLocalCache(tr181ParamName,mode, format,0,false);
@@ -3628,6 +3622,9 @@ namespace Plugin {
                                     break;
                                 case PQ_PARAM_COLOR_TEMPERATURE:
                                     ret |= SaveColorTemperature(source, mode,format,params[0]);
+                                    break;
+				case PQ_PARAM_LOWLATENCY_STATE:
+                                    ret |= SaveLowLatencyState(source, mode,format,params[0]);
                                     break;
 
                                 case PQ_PARAM_DOLBY_MODE:
@@ -3989,12 +3986,6 @@ namespace Plugin {
         int ret=0;
         TR181_ParamData_t param;
 
-	if( mode == GetGamePQModeIndex() )
-        {
-            value = tvDolbyMode_Game;
-            return ret;
-        }
-
         memset(&param, 0, sizeof(param));
         tr181ErrorCode_t err = getLocalParam(rfc_caller_id, TVSETTINGS_DOLBYVISIONMODE_RFC_PARAM, &param);
         if ( tr181Success == err )
@@ -4273,6 +4264,11 @@ namespace Plugin {
             LOGINFO("Backlight Successfully Synced to Drive Cache\n");
         else
             LOGWARN("Backlight Sync to cache Failed !!!\n");
+
+	if( !UpdatePQParamsToCache("sync","lowlatencystate","LowLatencyState",PQ_PARAM_LOWLATENCY_STATE,params) )
+            LOGINFO("lowlatencystate Successfully Synced to Drive Cache\n");
+        else
+            LOGWARN("lowlatencystate Sync to cache Failed !!!\n");
             
         if(!InitializeAndSyncLDIM())
                 LOGINFO("InitializeAndSyncLDIM() : Success\n");
@@ -4719,12 +4715,6 @@ namespace Plugin {
         int ret=0;
         TR181_ParamData_t param;
 
-        if( mode == GetGamePQModeIndex() )
-        {
-            value = tvHDR10Mode_Game;
-            return ret;
-        }
-
         memset(&param, 0, sizeof(param));
         tr181ErrorCode_t err = getLocalParam(rfc_caller_id, TVSETTINGS_HDR10MODE_RFC_PARAM, &param);
         if ( tr181Success == err )
@@ -4743,12 +4733,6 @@ namespace Plugin {
     {
         int ret=0;
         TR181_ParamData_t param;
-
-        if( mode == GetGamePQModeIndex() )
-        {
-            value = tvHLGMode_Game;
-            return ret;
-        }
 
         memset(&param, 0, sizeof(param));
         tr181ErrorCode_t err = getLocalParam(rfc_caller_id, TVSETTINGS_HLGMODE_RFC_PARAM, &param);
@@ -4966,6 +4950,98 @@ namespace Plugin {
         }
     }
 
+    uint32_t TVMgr::setLowLatencyState(const JsonObject& parameters, JsonObject& response)
+    {
+        LOGINFO("Entry\n");
+        PLUGIN_Lock(tvLock);
+        std::string value;
+	int lowLatencyIndex = 0;
+
+        value = parameters.HasLabel("LowLatencyState") ? parameters["LowLatencyState"].String() : "";
+        returnIfParamNotFound(value);
+
+	lowLatencyIndex = std::stoi(value);
+        tvError_t ret = SetLowLatencyState( lowLatencyIndex );
+
+        if(ret != tvERROR_NONE) {
+            LOGWARN("Failed to set low latency\n");
+            returnResponse(false, getErrorString(ret).c_str());
+        }
+        else {
+            int params[3]={0};
+            params[0]=lowLatencyIndex;
+            int retval=UpdatePQParamsToCache("set","lowlatencystate","LowLatencyState",PQ_PARAM_LOWLATENCY_STATE,params);
+            if(retval != 0 ) {
+                LOGWARN("Failed to Save lowlatencystate to ssm_data\n");
+                returnResponse(false, getErrorString(tvERROR_GENERAL));
+            }
+
+            LOGINFO("Exit : setLowLatencyState() succesfult to value %d\n",lowLatencyIndex);
+            returnResponse(true, "success");
+        }
+    }
+
+    uint32_t TVMgr::getLowLatencyState(const JsonObject& parameters, JsonObject& response)
+    {
+        LOGINFO("Entry\n");
+        PLUGIN_Lock(tvLock);
+        TR181_ParamData_t param;
+	int lowlatencystate=0;
+
+	tvError_t ret = GetLowLatencyState(&lowlatencystate);
+
+        if(ret != tvERROR_NONE) {
+            returnResponse(false, getErrorString(ret).c_str());
+        }
+        else {
+            response["lowLatencyState"] = std::to_string(lowlatencystate);
+            LOGINFO("Exit : getLowLatencyState() Value: %d\n", lowlatencystate);
+            returnResponse(true, "success");
+        }
+    }
+
+    uint32_t TVMgr::resetLowLatencyState(const JsonObject& parameters, JsonObject& response)
+    {
+        LOGINFO("Entry\n");
+        PLUGIN_Lock(tvLock);
+        tvError_t ret = tvERROR_NONE;
+        int lowlatencystate = 0;
+	TR181_ParamData_t param={0};
+        string identifier;
+        int params[3]={0};
+
+	int retval=UpdatePQParamsToCache("reset","lowlatencystate","LowLatencyState",PQ_PARAM_LOWLATENCY_STATE,params);
+        if(retval != 0 ) {
+            LOGWARN("Failed to reset LowLatency\n");
+            ret = tvERROR_GENERAL;
+        }
+        else
+        {
+            generateStorageIdentifier(identifier,"LowLatencyState",getContentFormatIndex(GetCurrentContentFormat()));
+            if(identifier.empty()){
+                LOGWARN("generateStorageIdentifier failed\n");
+            }
+            tr181ErrorCode_t err = getLocalParam(rfc_caller_id, identifier.c_str(), &param);
+            if ( err == tr181Success ) {
+                lowlatencystate=std::stoi(param.value);
+                ret = SetLowLatencyState(lowlatencystate);
+            }
+            else {
+                LOGWARN("resetLowLatencyState Failed unable to fetch default value from localstore\n");
+                ret = tvERROR_GENERAL;
+            }
+        }
+
+        if(ret != tvERROR_NONE)
+        {
+            returnResponse(false, getErrorString(ret));
+        }
+        else
+        {
+            LOGINFO("Exit : resetLowlatencyState Successful to value : %d \n",lowlatencystate);
+            returnResponse(true, "success");
+        }
+    }
 
 } //namespace WPEFramework
 

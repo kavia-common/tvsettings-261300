@@ -257,7 +257,6 @@ typedef enum tvSaveFormatsConfig {
 typedef enum tvSavePicModesConfig {
     PIC_MODE_SAVE_FOR_ALL=0,
     PIC_MODE_FORMAT_SAVE_FOR_CURRENT,
-    PIC_MODE_FORMAT_SAVE_FOR_ALL_EXCEPT_GAME,
     PIC_MODE_FORMAT_SAVE_MAX
 }tvSavePicModesConfig_t;
 
@@ -275,19 +274,27 @@ typedef enum tvPQParameterIndex {
     PQ_PARAM_LDIM,
     PQ_PARAM_HDR10_MODE,
     PQ_PARAM_HLG_MODE,
-    PQ_PARAM_LOCALDIMMING_LEVEL
+    PQ_PARAM_LOCALDIMMING_LEVEL,
+    PQ_PARAM_LOWLATENCY_STATE
 }tvPQParameterIndex_t;
 
 typedef enum {
-    tvDolbyMode_Dark=0,
+    tvDolbyMode_Invalid = -1,
+    tvDolbyMode_Dark = 0,
     tvDolbyMode_Bright,
-    tvHDR10Mode_Dark=3,
+    tvDolbyMode_Custom,
+    tvHDR10Mode_Dark,
     tvHDR10Mode_Bright,
-    tvHLGMode_Dark=6,
+    tvHDR10Mode_Custom,
+    tvHLGMode_Dark,
     tvHLGMode_Bright,
-    tvDolbyMode_Game=9,
-    tvHDR10Mode_Game,
-    tvHLGMode_Game,
+    tvHLGMode_Custom,
+    tvDolbyMode_Dark_Game,
+    tvDolbyMode_Bright_Game,
+    tvHDR10Mode_Dark_Game,
+    tvHDR10Mode_Bright_Game,
+    tvHLGMode_Dark_Game,
+    tvHLGMode_Bright_Game,
     tvMode_Max = 28
 }tvDolbyMode_t;
 
@@ -296,6 +303,7 @@ typedef enum {
   tvDimmingMode_Local,
   tvDimmingMode_Global
 }tvDimmingMode_t;
+
 
 #ifdef __cplusplus
 }

@@ -276,7 +276,9 @@ tvError_t SaveLocalDimmingLevel(int sourceInput, int pq_mode,int hdr_type,int va
 void SwitchEDID(int pqmode);
 tvError_t UpdateEDIDAndSetDimmingLevel(int dimmingLevel);
 void GetLDIMAndEDIDLevel(int dimmingMode,int format,int *dimmingLevel, int *edidLevel);
-int GetGamePQModeIndex();
+tvError_t SaveLowLatencyState( int sourceInput, int pq_mode,int hdr_type,int value );
+tvError_t SetLowLatencyState( int lowLatencyIndex );
+tvError_t GetLowLatencyState(int *lowlatencystate);
 
 #ifdef __cplusplus
 }

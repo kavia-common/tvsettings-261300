@@ -124,6 +124,9 @@ namespace Plugin {
         DECLARE_JSON_RPC_METHOD(getSupportedHLGModes)
         DECLARE_JSON_RPC_METHOD(getSupportedHDR10Modes)
 	DECLARE_JSON_RPC_METHOD(setBacklightFade)
+	DECLARE_JSON_RPC_METHOD(getLowLatencyState)
+	DECLARE_JSON_RPC_METHOD(setLowLatencyState)
+	DECLARE_JSON_RPC_METHOD(resetLowLatencyState)
     public:
         TVMgr();
         virtual ~TVMgr();
