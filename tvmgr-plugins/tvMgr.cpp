@@ -2391,16 +2391,6 @@ namespace Plugin {
             else
                 LOGINFO("setLocalParam for %s Successful(New Format), Value: %s for pqmode:%d\n", format,value_mode.c_str(),GetCurrentPQIndex());
 
-            //Also Save To Old Format
-            err = setLocalParam(rfc_caller_id,TVSETTINGS_DIMMING_MODE_RFC_PARAM,value_mode.c_str());
-            if ( err != tr181Success )
-            {
-                LOGWARN("setLocalParam for %s Failed : %s\n", TVSETTINGS_DIMMING_MODE_RFC_PARAM, getTR181ErrorString(err));
-                ret=tvERROR_GENERAL;
-            }
-            else
-                LOGINFO("setLocalParam for %s Successful(Old Format), Value: %s for pqmode:%d\n", format,value_mode.c_str(),GetCurrentPQIndex());
-
 	    // setLocalDimmingLevel
             if ( appUsesGlobalBackLightFactor )
             {
@@ -4047,28 +4037,18 @@ namespace Plugin {
         int params[3]={0};//Set param array members to zero
         TR181_ParamData_t param;
 
-        //MigrationCode starts
-        tr181ErrorCode_t err = getLocalParam(rfc_caller_id, TVSETTINGS_DIMMING_MODE_RFC_PARAM, &param);
-
-        if ( tr181Success == err )
+        //Remove unwanted DimmingMode Entries from localstore
+	if( ! appUsesGlobalBackLightFactor )
         {
-            ret = tvERROR_NONE;
-            LOGINFO("getLocalParam for %s is %s\n", TVSETTINGS_DIMMING_MODE_RFC_PARAM, param.value);
+            memset(&format, 0, sizeof(format));
+            snprintf(format,sizeof(format),"%s%s",TVSETTINGS_GENERIC_STRING_RFC_PARAM,"0.DimmingMode");
+            tr181ErrorCode_t err = clearLocalParam(rfc_caller_id,format);
 
-            //Set Old format LDIM values to New Format (Set it for Custom Picture Mode)
-            snprintf(format,sizeof(format),"%s%d.%s",TVSETTINGS_GENERIC_STRING_RFC_PARAM,GetCustomPQModeIndex(),"DimmingMode");
-            err = setLocalParam(rfc_caller_id, format, param.value);
-            if ( err != tr181Success ) {
-                LOGWARN("setLocalParam for %s Failed : %s\n", format, getTR181ErrorString(err));
-            }
+	    if ( err != tr181Success ) 
+                LOGWARN("clearLocalParam for %s Failed : %s\n", format, getTR181ErrorString(err));
             else
-                LOGINFO("setLocalParam copied old dimming mode value to new formt for custom mode(migration)\n");
+                LOGINFO("clearLocalParam for %s Successful\n", format);
         }
-        else
-        {
-            LOGWARN("getLocalParam for %s Not available in localstore\n", TVSETTINGS_DIMMING_MODE_RFC_PARAM);
-        }
-        //End of Migration code for LDIM
 
         //Sync ldim to Driver cache
         if( !UpdatePQParamsToCache("sync","ldim","DimmingMode",PQ_PARAM_LDIM,params))
