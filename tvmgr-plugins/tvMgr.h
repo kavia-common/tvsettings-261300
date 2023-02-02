@@ -200,6 +200,7 @@ namespace Plugin {
     void DeinitializeIARM();
     tvError_t setAspectRatioZoomSettings(tvDisplayMode_t mode);
     tvError_t getUserSelectedAspectRatio(tvDisplayMode_t* mode);
+    void GetDimmingModeStringFromEnum(int value, std::string &toStore);
 
     };
 

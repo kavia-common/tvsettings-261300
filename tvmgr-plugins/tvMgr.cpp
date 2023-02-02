@@ -2378,37 +2378,46 @@ namespace Plugin {
             char format[64]={0};
             int params[3]={0};
             params[0]=GetDimmingModeIndex(value_mode.c_str());
-            int retval=UpdatePQParamsToCache("set","ldim","DimmingMode",PQ_PARAM_LDIM,params);
 
-            if(retval != 0) {
-                LOGWARN("Failed to Save Dimmingmode to ssm_data\n");
-            }
-
-            //Save To New Format
-            snprintf(format,sizeof(format),"%s%d.%s",TVSETTINGS_GENERIC_STRING_RFC_PARAM,GetCurrentPQIndex(),"DimmingMode");
-            tr181ErrorCode_t err = setLocalParam(rfc_caller_id, format, value_mode.c_str());
-            if ( err != tr181Success )
-            {
-                LOGWARN("setLocalParam for %s Failed : %s\n", format, getTR181ErrorString(err));
-                ret=tvERROR_GENERAL;
-            }
-            else
-                LOGINFO("setLocalParam for %s Successful(New Format), Value: %s for pqmode:%d\n", format,value_mode.c_str(),GetCurrentPQIndex());
-
-	    // setLocalDimmingLevel
             if ( appUsesGlobalBackLightFactor )
             {
+                int retval=UpdatePQParamsToCache("set","ldim","DimmingMode",PQ_PARAM_LDIM,params);
+
+                if(retval != 0) {
+                    LOGWARN("Failed to Save Dimmingmode to ssm_data\n");
+                }
+
+                //Save ldim to localStore
+                snprintf(format,sizeof(format),"%s%d.%s",TVSETTINGS_GENERIC_STRING_RFC_PARAM,GetCurrentPQIndex(),"DimmingMode");
+                tr181ErrorCode_t err = setLocalParam(rfc_caller_id, format, value_mode.c_str());
+                if ( err != tr181Success )
+                {
+                    LOGWARN("setLocalParam for %s Failed : %s\n", format, getTR181ErrorString(err));
+                    ret=tvERROR_GENERAL;
+                }
+                else
+                    LOGINFO("setLocalParam for %s Successful(New Format), Value: %s for pqmode:%d\n", format,value_mode.c_str(),GetCurrentPQIndex());
+
+	        // setLocalDimmingLevel
                 LOGINFO("Entry : SetLocalDimminglevel to %d \n",params[0]);
                 ret = UpdateEDIDAndSetDimmingLevel(params[0]);
 
-                if(ret == tvERROR_NONE) {
+                if(ret == tvERROR_NONE) 
+                {
                     int retval=UpdatePQParamsToCache("set","localdimminglevel","LocalDimmingLevel",PQ_PARAM_LOCALDIMMING_LEVEL,params);
-                    if(retval != 0 ) {
+                    if(retval != 0 ) 
+                    {
                         LOGWARN("Failed to Save ldimlevel to ssm_data\n");
                         ret = tvERROR_GENERAL;
                     }
-                LOGINFO("Exit : SetLocalDimminglevel to %d\n",params[0]);
+                    LOGINFO("Exit : SetLocalDimminglevel to %d\n",params[0]);
                 }
+            }
+            else
+            {
+                int retval = UpdatePQParamsToCache("set","dimmingmode","DimmingMode",PQ_PARAM_DIMMINGMODE,params);
+                if(retval != 0)
+                    LOGWARN("Failed to Save DimmingMode to ssm_data\n");
             }
         }
 
@@ -2429,19 +2438,35 @@ namespace Plugin {
         PLUGIN_Lock(tvLock);
         TR181_ParamData_t param;
         char format[BUFFER_SIZE]={0};
+        string identifier;
 
-        snprintf(format,sizeof(format),"%s%d.%s",TVSETTINGS_GENERIC_STRING_RFC_PARAM,GetCurrentPQIndex(),"DimmingMode");
-        tr181ErrorCode_t err = getLocalParam(rfc_caller_id, format, &param);
-        if (err!= tr181Success) {
-            returnResponse(false,getErrorString(tvERROR_GENERAL).c_str());
-        }
-        else {
-            std::string s;
-            s+=param.value;
-            response["DimmingMode"] = s;
-            LOGINFO("Exit : getBacklightDimmingMode : %s\n",s.c_str());
-            returnResponse(true, "success");
-        }
+        if(appUsesGlobalBackLightFactor)
+        {
+            snprintf(format,sizeof(format),"%s%d.%s",TVSETTINGS_GENERIC_STRING_RFC_PARAM,GetCurrentPQIndex(),"DimmingMode");
+            tr181ErrorCode_t err = getLocalParam(rfc_caller_id, format, &param);
+            if (err!= tr181Success) {
+                returnResponse(false,getErrorString(tvERROR_GENERAL).c_str());
+            }
+	}
+        else 
+        {
+            generateStorageIdentifier(identifier,"DimmingMode",getContentFormatIndex(GetCurrentContentFormat()));
+            if(identifier.empty()){
+                LOGWARN("generateStorageIdentifier failed\n");
+            }
+            
+            tr181ErrorCode_t err = getLocalParam(rfc_caller_id, identifier.c_str(), &param);
+
+	    if (err!= tr181Success) {
+                returnResponse(false,getErrorString(tvERROR_GENERAL).c_str());
+            }
+        }                
+            
+        std::string s;
+        s+=param.value;
+        response["DimmingMode"] = s;
+        LOGINFO("Exit : getBacklightDimmingMode : %s\n",s.c_str());
+        returnResponse(true, "success");
     }
 
     uint32_t TVMgr::getAllBacklightDimmingModes(const JsonObject& parameters, JsonObject& response)
@@ -3005,52 +3030,53 @@ namespace Plugin {
         char format[BUFFER_SIZE]={0};
         TR181_ParamData_t param;
         tr181ErrorCode_t err;
+        string identifier;
+	int params[3]={0};
 
-        //Check old format of dimming mode in local store and remove it.
-        err = clearLocalParam(rfc_caller_id,TVSETTINGS_DIMMING_MODE_RFC_PARAM);
-        if ( err != tr181Success )
-            LOGWARN("clearLocalParam for %s Failed : %s\n", TVSETTINGS_DIMMING_MODE_RFC_PARAM, getTR181ErrorString(err));
-        else
-            LOGINFO("clearLocalParam for %s Successful\n",TVSETTINGS_DIMMING_MODE_RFC_PARAM);
-
-        //Check new format of Dimming  mode in local store and remove it.
-        for (int mode=0;mode<numberModesSupported;mode++)
+        if( appUsesGlobalBackLightFactor )
         {
-            memset(&format, 0, sizeof(format));
-            snprintf(format,sizeof(format),"%s%d.%s",TVSETTINGS_GENERIC_STRING_RFC_PARAM,pic_mode_index[mode],"DimmingMode");
-            err = clearLocalParam(rfc_caller_id,format);
-
-            if ( err != tr181Success ) {
-                LOGWARN("clearLocalParam for %s Failed : %s\n", format, getTR181ErrorString(err));
-                ret  = tvERROR_GENERAL;
-                break;
-            }
+            //Check old format of dimming mode in local store and remove it.
+            err = clearLocalParam(rfc_caller_id,TVSETTINGS_DIMMING_MODE_RFC_PARAM);
+            if ( err != tr181Success )
+                LOGWARN("clearLocalParam for %s Failed : %s\n", TVSETTINGS_DIMMING_MODE_RFC_PARAM, getTR181ErrorString(err));
             else
-                LOGINFO("clearLocalParam for %s Successful\n", format);
-        }
-        //set and save
-        if( ret == tvERROR_NONE)
-        {
-            int params[3]={0};
-            memset(&format, 0, sizeof(format));
-            memset(&param, 0, sizeof(param));
-            snprintf(format,sizeof(format),"%s%d.%s",TVSETTINGS_GENERIC_STRING_RFC_PARAM,GetCurrentPQIndex(),"DimmingMode");
-            err = getLocalParam(rfc_caller_id, format, &param);
-            if ( tr181Success == err ) {
-                ret=SetTVDimmingMode(param.value);
-            }
+                LOGINFO("clearLocalParam for %s Successful\n",TVSETTINGS_DIMMING_MODE_RFC_PARAM);
 
-            if(ret == tvERROR_NONE) {
-                params[0]=GetDimmingModeIndex(param.value);
-                int retval=UpdatePQParamsToCache("reset","ldim","DimmingMode",PQ_PARAM_LDIM,params);
-                if(retval != 0 ) {
-                    LOGWARN("Failed to Save ldim to ssm_data\n");
-                    ret = tvERROR_GENERAL;
+            //Check new format of Dimming  mode in local store and remove it.
+            for (int mode=0;mode<numberModesSupported;mode++)
+            {
+                memset(&format, 0, sizeof(format));
+                snprintf(format,sizeof(format),"%s%d.%s",TVSETTINGS_GENERIC_STRING_RFC_PARAM,pic_mode_index[mode],"DimmingMode");
+                err = clearLocalParam(rfc_caller_id,format);
+
+                if ( err != tr181Success ) {
+                    LOGWARN("clearLocalParam for %s Failed : %s\n", format, getTR181ErrorString(err));
+                    ret  = tvERROR_GENERAL;
+                    break;
+                }
+                else
+                    LOGINFO("clearLocalParam for %s Successful\n", format);
+            }
+            //set and save
+            if( ret == tvERROR_NONE)
+            {
+                memset(&format, 0, sizeof(format));
+                memset(&param, 0, sizeof(param));
+                snprintf(format,sizeof(format),"%s%d.%s",TVSETTINGS_GENERIC_STRING_RFC_PARAM,GetCurrentPQIndex(),"DimmingMode");
+                err = getLocalParam(rfc_caller_id, format, &param);
+                if ( tr181Success == err ) {
+                    ret=SetTVDimmingMode(param.value);
                 }
 
-		//Update DimmingLevel too
-                if( appUsesGlobalBackLightFactor )
-                {
+                if(ret == tvERROR_NONE) {
+                    params[0]=GetDimmingModeIndex(param.value);
+                    int retval=UpdatePQParamsToCache("reset","ldim","DimmingMode",PQ_PARAM_LDIM,params);
+                    if(retval != 0 ) {
+                        LOGWARN("Failed to Save ldim to ssm_data\n");
+                        ret = tvERROR_GENERAL;
+                    }
+
+		    //Update DimmingLevel too
                     LOGINFO("Entry : resetDimmingLevel to %d\n",params[0]);
 
                     ret=UpdateEDIDAndSetDimmingLevel(params[0]);
@@ -3063,6 +3089,29 @@ namespace Plugin {
                         }
                     }
                     LOGINFO("Exit : resetDimmingLevel\n");
+                }
+            }
+        }
+        else
+        {
+            int retval=UpdatePQParamsToCache("reset","dimmingmode","DimmingMode",PQ_PARAM_DIMMINGMODE,params);
+            if(retval != 0 ) {
+                LOGWARN("Failed to reset DimmingMode\n");
+                ret = tvERROR_GENERAL;
+            }
+            else
+            {
+                generateStorageIdentifier(identifier,"DimmingMode",getContentFormatIndex(GetCurrentContentFormat()));
+                if(identifier.empty()){
+                    LOGWARN("generateStorageIdentifier failed\n");
+                }
+                tr181ErrorCode_t err = getLocalParam(rfc_caller_id, identifier.c_str(), &param);
+                if ( err == tr181Success ) {
+                    ret=SetTVDimmingMode(param.value);
+                }
+                else {
+                    LOGWARN("resetBacklightDimmingMode Failed unable to fetch default value from localstore\n");
+                    ret = tvERROR_GENERAL;
                 }
             }
         }
@@ -3576,6 +3625,7 @@ namespace Plugin {
                                 case PQ_PARAM_HUE:
                                 case PQ_PARAM_COLOR_TEMPERATURE:
                                 case PQ_PARAM_LOWLATENCY_STATE:
+                                case PQ_PARAM_DIMMINGMODE:
 
                                     if(reset)
                                         ret |= UpdatePQParamToLocalCache(tr181ParamName,mode, format,0,false);
@@ -3625,6 +3675,9 @@ namespace Plugin {
                                     break;
 				case PQ_PARAM_LOWLATENCY_STATE:
                                     ret |= SaveLowLatencyState(source, mode,format,params[0]);
+                                    break;
+                                case PQ_PARAM_DIMMINGMODE:
+                                    ret |= SaveDynamicBacklight(source,mode,format,params[0]);
                                     break;
 
                                 case PQ_PARAM_DOLBY_MODE:
@@ -3884,7 +3937,7 @@ namespace Plugin {
 
     int TVMgr::GetDimmingModeIndex(const char* mode)
     {
-        unsigned short index = 1;
+        unsigned short index = 0;
 
         if(strncmp(mode,"local",strlen("local"))==0)
             index=tvDimmingMode_Local;
@@ -3926,6 +3979,17 @@ namespace Plugin {
                 else
                     value=tvColorTemp_STANDARD;
             }
+            else if(strncmp(forParam,"DimmingMode",strlen(forParam))==0)
+            {
+                if (strncmp(param.value, "fixed", strlen(param.value))==0)
+                    value = tvDimmingMode_Fixed;
+                else if(strncmp(param.value, "local",strlen(param.value))==0)
+                    value = tvDimmingMode_Local;
+                else if(strncmp(param.value, "global",strlen(param.value))==0)
+                    value = tvDimmingMode_Global;
+                else
+                    value = tvDimmingMode_Fixed;
+            }
             else
                 value=std::stoi(param.value);
         }
@@ -3945,7 +4009,21 @@ namespace Plugin {
                 key+=string(".")+forParam;
                 err=getLocalParam(rfc_caller_id, key.c_str(), &param);
                 if ( tr181Success == err ) {
-                    value=std::stoi(param.value);
+                    if(strncmp(forParam,"DimmingMode",strlen(forParam))==0)
+                    {
+                        if (strncmp(param.value, "fixed", strlen(param.value))==0)
+                            value = tvDimmingMode_Fixed;
+                        else if(strncmp(param.value, "local",strlen(param.value))==0)
+                            value = tvDimmingMode_Local;
+                        else if(strncmp(param.value, "global",strlen(param.value))==0)
+                            value = tvDimmingMode_Global;
+                        else
+                            value = tvDimmingMode_Fixed;
+                    }
+                    else
+                    {
+                        value=std::stoi(param.value);
+                    }
                     LOGINFO("GetPQParamsToSync : found default %d \n",value);
                 }
                 else
@@ -4039,16 +4117,28 @@ namespace Plugin {
                 LOGWARN("clearLocalParam for %s Failed : %s\n", format, getTR181ErrorString(err));
             else
                 LOGINFO("clearLocalParam for %s Successful\n", format);
+
+	    //Sync Global/Fixed DimmingMode to driver Cache
+	    if( !UpdatePQParamsToCache("sync","dimmingmode","DimmingMode",PQ_PARAM_DIMMINGMODE,params))
+                LOGINFO("dimmingMode Successfully Synced to Drive Cache\n");
+            else
+            {
+                ret=-1;
+                LOGWARN("dimmingMode Sync to cache Failed !!!\n");
+            }
+        }
+	else
+        {
+            //Sync ldim to Driver cache
+            if( !UpdatePQParamsToCache("sync","ldim","DimmingMode",PQ_PARAM_LDIM,params))
+                LOGINFO("ldim Successfully Synced to Drive Cache\n");
+            else
+            {
+                ret=-1;
+                LOGWARN("ldim Sync to cache Failed !!!\n");
+            }
         }
 
-        //Sync ldim to Driver cache
-        if( !UpdatePQParamsToCache("sync","ldim","DimmingMode",PQ_PARAM_LDIM,params))
-            LOGINFO("ldim Successfully Synced to Drive Cache\n");
-        else
-        {
-            ret=-1;
-            LOGWARN("ldim Sync to cache Failed !!!\n");
-        }
         return ret;
     }
 
@@ -4163,6 +4253,10 @@ namespace Plugin {
                 if (!strncmp(forParam,"ColorTemp",strlen("ColorTemp")))
                 {
                     GetColorTempStringFromEnum(value, toStore);
+                }
+		else if(!strncmp(forParam,"DimmingMode",strlen("DimmingMode")))
+                {
+                    GetDimmingModeStringFromEnum(value, toStore);
                 }
                 err = setLocalParam(rfc_caller_id, key.c_str(),toStore.c_str());
 
@@ -4329,6 +4423,17 @@ namespace Plugin {
                 };
         toStore.clear();
         toStore+=color_temp_string[value];
+    }
+    
+    void TVMgr::GetDimmingModeStringFromEnum(int value, std::string &toStore)
+    {
+        const char *dimmingMode[] = {
+                    [tvDimmingMode_Fixed] = "fixed",
+                    [tvDimmingMode_Local] = "local",
+                    [tvDimmingMode_Global] = "global",
+                };
+        toStore.clear();
+        toStore+=dimmingMode[value];
     }
     uint32_t TVMgr::resetWBCtrl(const JsonObject& parameters, JsonObject& response)
     {
