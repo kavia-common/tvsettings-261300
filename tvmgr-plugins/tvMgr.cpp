@@ -150,6 +150,22 @@ static JsonArray getSupportedVideoFormat(void)
     return supportedHdrFormat;
 }
 
+static const char *getVideoContentTypeToString(tvContentType_t content)
+{
+    const char *strValue = "NONE";
+    switch(content) {
+        case tvContentType_FMM:
+            printf("Content Type: FMM\n");
+            strValue = "0x01";
+            break;
+        default:
+            printf("Content Type: NONE\n");
+            strValue = "0x00";
+            break;
+    }
+    return strValue;
+}
+
 static const char *getVideoFormatTypeToString(tvVideoHDRFormat_t format)
 {
     const char *strValue = "NONE";
@@ -292,6 +308,13 @@ namespace Plugin {
         printf("tvVideoFormatChangeHandler format:%d \n",format);
         TVMgr *obj = (TVMgr *)userData;
         if(obj)obj->NotifyVideoFormatChange(format);
+    }
+
+    static void tvVideoContentChangeHandler(tvContentType_t mode, void *userData)
+    {
+        printf("tvVideoContentChangeHandler content:%d \n",mode);
+        TVMgr *obj = (TVMgr *)userData;
+        if(obj)obj->NotifyVideoContentChange(mode);
     }
 
     static void tvVideoResolutionChangeHandler(tvResolutionParam_t resolution, void *userData)
@@ -670,6 +693,9 @@ namespace Plugin {
         tvVideoFormatCallbackData callbackData = {this,tvVideoFormatChangeHandler};
         RegisterVideoFormatChangeCB(callbackData);
 
+        tvVideoContentCallbackData ConcallbackData = {this,tvVideoContentChangeHandler};
+        RegisterVideoContentChangeCB(ConcallbackData);
+
         tvVideoResolutionCallbackData RescallbackData = {this,tvVideoResolutionChangeHandler};
         RegisterVideoResolutionChangeCB(RescallbackData);
 
@@ -1045,6 +1071,13 @@ namespace Plugin {
         response["currentVideoFormat"] = getVideoFormatTypeToString(format);
         response["supportedVideoFormat"] = getSupportedVideoFormat();
         sendNotify("videoFormatChanged", response);
+    }
+
+    void TVMgr::NotifyVideoContentChange(tvContentType_t mode)
+    {
+        JsonObject response;
+        response["currentVideoContent"] = getVideoContentTypeToString(mode);
+        sendNotify("videoContentChanged", response);
     }
 
     uint32_t TVMgr::getVideoFormat(const JsonObject& parameters, JsonObject& response)

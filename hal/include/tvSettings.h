@@ -49,6 +49,7 @@ extern "C"
 #define GENERIC_MODE_CONFIG_FILE  "/etc/tv/allmodes.conf"
 
 typedef void (*tvVideoFormatChangeCB)(tvVideoHDRFormat_t format,void *userData);
+typedef void (*tvVideoContentChangeCB)(tvContentType_t mode,void *userData);
 typedef struct pic_modes{
     char name[PIC_MODE_NAME_MAX];
     short int value;
@@ -59,6 +60,12 @@ typedef struct
     void *userdata;
     tvVideoFormatChangeCB cb;
 }tvVideoFormatCallbackData;
+
+typedef struct
+{
+    void *userdata;
+    tvVideoContentChangeCB cb;
+}tvVideoContentCallbackData;
 
 typedef enum {
     mfrColorTemp_STANDARD = 0,
@@ -151,6 +158,7 @@ tvError_t GetColorTemp_B_post_offset(tvColorTemp_t colorTemp, int* bpostoffset);
 tvError_t GetTVSupportedPictureModes(pic_modes_t *pictureModes[],unsigned short *count);
 
 void RegisterVideoFormatChangeCB(tvVideoFormatCallbackData& cbData);
+void RegisterVideoContentChangeCB(tvVideoContentCallbackData &cbData);
 
 typedef void (*tvVideoResolutionChangeCB)(tvResolutionParam_t resolutionStruct,void *userData);
 typedef struct

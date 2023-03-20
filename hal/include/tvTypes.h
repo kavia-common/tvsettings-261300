@@ -29,6 +29,11 @@ typedef short int tvPictureMode_t;
 const tvPictureMode_t tvPictureMode_MAX=0xFF;
 
 typedef enum {
+    tvContentType_NONE= 0x00,
+    tvContentType_FMM = 0x01,
+}tvContentType_t;
+
+typedef enum {
     tvBacklightMode_NONE = 0x00,
     tvBacklightMode_MANUAL = 0x01,
     tvBacklightMode_AMBIENT = 0x02,

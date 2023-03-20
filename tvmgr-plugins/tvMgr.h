@@ -144,6 +144,7 @@ namespace Plugin {
         virtual void Deinitialize(PluginHost::IShell* service);
         virtual std::string Information() const;
         void NotifyVideoFormatChange(tvVideoHDRFormat_t format);
+        void NotifyVideoContentChange(tvContentType_t mode);
         void NotifyVideoResolutionChange(tvResolutionParam_t resolution);
         void NotifyVideoFrameRateChange(tvVideoFrameRate_t frameRate);
     	int getCurrentPictureMode(char *picMode);
