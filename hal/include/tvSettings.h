@@ -279,6 +279,10 @@ void GetLDIMAndEDIDLevel(int dimmingMode,int format,int *dimmingLevel, int *edid
 tvError_t SaveLowLatencyState( int sourceInput, int pq_mode,int hdr_type,int value );
 tvError_t SetLowLatencyState( int lowLatencyIndex );
 tvError_t GetLowLatencyState(int *lowlatencystate);
+tvError_t SetGammaTable(unsigned short *pData_R, unsigned short *pData_G, unsigned short *pData_B, unsigned short size);
+tvError_t GetGammaTable(int colortemp, unsigned short *pData_R, unsigned short *pData_G, unsigned short *pData_B, unsigned short size);
+tvError_t SaveGammaTable(int colortemp, unsigned short *pData_R, unsigned short *pData_G, unsigned short *pData_B, unsigned short size);
+tvError_t SetGammaPattern(int is_10_bit, int R_Value, int G_Value, int B_Value);
 
 #ifdef __cplusplus
 }
