@@ -17,6 +17,10 @@
 
 find_path (STAGING_INCDIR glib-2.0)
 
+if (USE_THUNDER_R4)
+    add_definitions(-DUSE_THUNDER_R4)
+endif ()
+
 include_directories(include)
 include_directories(${STAGING_INCDIR})
 include_directories(${STAGING_INCDIR}/rdk/tv-hal)
@@ -28,6 +32,10 @@ set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wno-attributes -Wall -Wextra -fpermissive")
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-attributes -Wall -Wextra -fpermissive -std=c++11")
 
 add_library(rdktv SHARED ${LIBRDKTV_SOURCES})
-target_link_libraries(rdktv "-lWPEFrameworkWebSocket -lWPEFrameworkCore -lWPEFrameworkSecurityUtil -lWPEFrameworkTracing")
+target_link_libraries(rdktv "-lWPEFrameworkWebSocket -lWPEFrameworkCore -lWPEFrameworkSecurityUtil")
+
+if (NOT USE_THUNDER_R4)
+target_link_libraries(rdktv "-lWPEFrameworkTracing")
+endif ()
 
 install(TARGETS rdktv DESTINATION lib)
